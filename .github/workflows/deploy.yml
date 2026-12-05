@@ -19,14 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "stable"
       - name: Setup hugo
         run: |
-          set -euox
-          ver=$(go run github.com/gohugoio/hugo/extended@latest version)
-          wget -q "https://github.com/gohugoio/hugo/releases/download/v${ver:5}/hugo_${ver:5}_linux-amd64.deb"
+          # Pinned to v0.169.0 to match the local toolchain; upstream's
+          # latest no longer ships the `extended` package the official
+          # template's `go run` step relies on.
+          wget -q "https://github.com/gohugoio/hugo/releases/download/v0.169.0/hugo_0.169.0_linux-amd64.deb"
           sudo dpkg -i hugo_*.deb
           rm -rf hugo_*.deb
       - uses: actions/configure-pages@v5
