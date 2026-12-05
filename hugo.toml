@@ -1,4 +1,5 @@
-baseURL = "https://blogs.apexarcology.com/"
+# Project URL until the CNAME is live; switch to https://blogs.apexarcology.com/ afterwards.
+baseURL = "https://apexarcology.github.io/blogs/"
 locale = "en-us"
 title = "Apex Arcology"
 hasCJKLanguage = false
@@ -8,20 +9,22 @@ pagination.pagerSize = 10
 
 [params]
 description = "AI workflows for a modern life"
-favicon = "/favicon.svg"
-logo = "/logo/mark.svg"
+# No leading slash: relURL only prepends the baseURL path for relative input.
+favicon = "favicon.svg"
+logo = "logo/mark.svg"
 repo = "https://github.com/apexarcology/blogs"
 
+# No leading slash: relURL only prepends the baseURL path for relative input.
 [[params.nav]]
-url = "/posts/"
+url = "posts/"
 label = "Posts"
 
 [[params.nav]]
-url = "/categories/"
+url = "categories/"
 label = "Categories"
 
 [[params.nav]]
-url = "/tags/"
+url = "tags/"
 label = "Tags"
 
 [permalinks]

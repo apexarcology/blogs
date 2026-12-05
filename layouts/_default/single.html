@@ -5,7 +5,7 @@
     <p class="post-card-meta">
       {{- range . }}
       {{- $slug := . | urlize }}
-      <a class="category-label" href="{{ relURL (printf "/categories/%s/" $slug) }}">{{ . }}</a>
+      <a class="category-label" href="{{ relURL (printf "categories/%s/" $slug) }}">{{ . }}</a>
       {{- end }}
     </p>
     {{- end }}
@@ -18,7 +18,7 @@
       <span class="post-tags">
         {{- range . }}
         {{- $slug := . | urlize }}
-        <a class="tag" href="{{ relURL (printf "/tags/%s/" $slug) }}">{{ . }}</a>
+        <a class="tag" href="{{ relURL (printf "tags/%s/" $slug) }}">{{ . }}</a>
         {{- end }}
       </span>
       {{- end }}

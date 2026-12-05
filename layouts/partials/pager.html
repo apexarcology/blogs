@@ -3,7 +3,7 @@
 <nav class="pager" aria-label="Pagination">
   {{- if $pag.HasPrev }}
   {{- if eq $pag.PageNumber 2 }}
-  <a href="{{ .RelPermalink }}" rel="prev">&larr; Newer</a>
+  <a href="{{ .RelPermalink | relURL }}" rel="prev">&larr; Newer</a>
   {{- else }}
   <a href="{{ relURL (printf "%spage/%d/" .RelPermalink (sub $pag.PageNumber 1)) }}" rel="prev">&larr; Newer</a>
   {{- end }}

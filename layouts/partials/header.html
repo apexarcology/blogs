@@ -1,14 +1,14 @@
 {{- $current := . -}}
 <header class="site-header">
   <div class="container">
-    <a class="brand" href="{{ "/" | relURL }}">
+    <a class="brand" href="{{ "" | relURL }}">
       <img src="{{ site.Params.logo | relURL }}" alt="" width="28" height="28">
       <span class="brand-name">Apex Arcology</span>
     </a>
     <nav aria-label="Main">
       <ul class="site-nav">
         {{- range site.Params.nav }}
-        <li><a href="{{ .url | relURL }}" {{ if hasPrefix $current.RelPermalink .url }}aria-current="page"{{ end }}>{{ .label }}</a></li>
+        <li><a href="{{ .url | relURL }}" {{ if hasPrefix $current.RelPermalink (.url | relURL) }}aria-current="page"{{ end }}>{{ .label }}</a></li>
         {{- end }}
         <li class="nav-divider" aria-hidden="true"></li>
         <li><a href="{{ site.Params.repo }}" rel="noopener" target="_blank">GitHub</a></li>

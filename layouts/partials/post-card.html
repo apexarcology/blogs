@@ -5,9 +5,9 @@
     {{- end }}
     <span class="post-card-date">{{ if .Date }}{{ .Date.Format "January 2, 2006" }}{{ end }}</span>
   </div>
-  <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+  <h3><a href="{{ .RelPermalink | relURL }}">{{ .Title }}</a></h3>
   {{- with .Description }}
   <p class="post-card-summary">{{ . }}</p>
   {{- end }}
-  <p class="post-card-more"><a href="{{ .RelPermalink }}">Read post &rarr;</a></p>
+  <p class="post-card-more"><a href="{{ .RelPermalink | relURL }}">Read post &rarr;</a></p>
 </article>

@@ -11,10 +11,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ $title }}</title>
 <meta name="description" content="{{ $description }}">
-<link rel="canonical" href="{{ .RelPermalink }}">
+<link rel="canonical" href="{{ .RelPermalink | absURL }}">
 <link rel="icon" type="image/svg+xml" href="{{ $site.Params.favicon | relURL }}">
 <link rel="preload" as="image" href="{{ $site.Params.logo | relURL }}">
-<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="{{ "css/site.css" | relURL }}">
 {{- if or .IsHome (eq .Kind "section") (eq .Kind "taxonomy") (eq .Kind "term") }}
 <link rel="alternate" type="application/rss+xml" title="{{ $site.Title }}" href="{{ relURL (printf "%sindex.xml" .RelPermalink) }}">
 {{- end }}
