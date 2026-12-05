@@ -1,6 +1,6 @@
 # Apex Arcology — blog
 
-Brand-compliant Hugo blog, deployed to GitHub Pages at **https://blogs.apexarcology.com**.
+Brand-compliant Hugo blog, deployed to GitHub Pages. Currently served at **https://apexarcology.github.io/blogs/**; it will move to **https://blogs.apexarcology.com** once the DNS record is in place (see [DNS](#dns)).
 
 Visuals follow [`asset/BRAND_GUIDELINES.md`](asset/BRAND_GUIDELINES.md) and [`asset/STYLE_RULES.md`](asset/STYLE_RULES.md). The theme is a lightweight in-repo theme (`layouts/`) — no external Hugo theme — so every token, scale and rule stays under version control.
 
@@ -42,15 +42,23 @@ Permalinks: posts at `/posts/:year/:month/:slug/`, term pages at `/categories/:s
 
 ## DNS
 
-GitHub Pages is already pointed at the custom domain via `static/CNAME`. The only remaining step is the DNS record in the `apexarcology.com` zone:
+The cutover to the custom domain happens in two steps, in this order.
 
-| Type | Name | Value |
-|------|------|-------|
-| CNAME | `blogs` | `apexarcology.github.io.` |
+1. **Add the DNS record** in the `apexarcology.com` zone (do this first):
 
-(`blogs` because the record lives under `apexarcology.com`.) Propagation takes a few minutes; HTTPS is provisioned automatically by GitHub.
+   | Type | Name | Value |
+   |------|------|-------|
+   | CNAME | `blogs` | `apexarcology.github.io.` |
 
-Until the record is live, the site is reachable at **https://apexarcology.github.io/blogs/**. `hugo.toml` points `baseURL` at that project URL for now; once `blogs.apexarcology.com` resolves and serves the site, switch `baseURL` to `https://blogs.apexarcology.com/` and commit. All in-HTML references are generated to be mount-agnostic (`relURL` with relative input + page-relative `url()` in CSS), so the same build assets work at either mount point — only `baseURL` (used for canonical/absolute URLs) needs the swap.
+   (`blogs` because the record lives under `apexarcology.com`.) Propagation takes a few minutes; check with `dig +short blogs.apexarcology.com`.
+
+2. **Flip the site** — once the record resolves, commit these two changes and push:
+   - restore `static/CNAME` containing `blogs.apexarcology.com`
+   - set `baseURL = "https://blogs.apexarcology.com/"` in `hugo.toml`
+
+   GitHub then verifies the domain, starts 301-redirecting `apexarcology.github.io/blogs/*` to the custom domain, and provisions HTTPS automatically. The site is served at the **root** of the custom domain, so `baseURL` drops the `/blogs/` path. The HTML references are generated from `relURL` (and the CSS font `url()`s are page-relative), so the same build is correct at the new root — only `baseURL` and the CNAME file change.
+
+Note: the moment `static/CNAME` is deployed, GitHub redirects the `github.io` URL to the custom domain even if DNS hasn't propagated yet — so always land step 1 before step 2.
 
 ## Site structure
 
@@ -58,7 +66,7 @@ Until the record is live, the site is reachable at **https://apexarcology.github
 content/posts/            markdown posts
 content/categories|tags/  _index.md only (title + description for term index pages)
 layouts/                  in-repo theme (baseof, index, list, taxonomy, single, 404, partials)
-static/                   css/, fonts/ (Inter woff2 400/600, self-hosted), logo/, favicon.svg, CNAME
+static/                   css/, fonts/ (Inter woff2 400/600, self-hosted), logo/, favicon.svg (CNAME added at the domain cutover)
 hugo.toml                 config: locale, nav, permalinks, outputs, taxonomies, goldmark
 ```
 
