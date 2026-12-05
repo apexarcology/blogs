@@ -28,10 +28,11 @@ jobs:
           sudo dpkg -i hugo_*.deb
           rm -rf hugo_*.deb
       - uses: actions/configure-pages@v5
-      - run: |
-          hugo --gc --minify \
-            --baseURL "${{ steps.pages.outputs.base_url }}/" \
-            --appendPath --enableGitInfo
+      - name: Build with Hugo
+        # No --baseURL override: hugo.toml already points at the custom
+        # domain (static/CNAME), so the deployed HTML is identical to a
+        # local `hugo --gc --minify` build.
+        run: hugo --gc --minify
         id: hugo
       - uses: actions/upload-pages-artifact@v3
         with:
