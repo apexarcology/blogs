@@ -1,0 +1,31 @@
+{{ define "main" }}
+<article class="post">
+  <header class="post-header">
+    {{- with .Params.categories }}
+    <p class="post-card-meta">
+      {{- range . }}
+      {{- $slug := . | urlize }}
+      <a class="category-label" href="{{ relURL (printf "/categories/%s/" $slug) }}">{{ . }}</a>
+      {{- end }}
+    </p>
+    {{- end }}
+    <h1>{{ .Title }}</h1>
+    <p class="post-meta">
+      <span>{{ if .Date }}{{ .Date.Format "January 2, 2006" }}{{ end }}</span>
+      <span aria-hidden="true">&middot;</span>
+      <span>{{ .ReadingTime }} min read</span>
+      {{- with .Params.tags }}
+      <span class="post-tags">
+        {{- range . }}
+        {{- $slug := . | urlize }}
+        <a class="tag" href="{{ relURL (printf "/tags/%s/" $slug) }}">{{ . }}</a>
+        {{- end }}
+      </span>
+      {{- end }}
+    </p>
+  </header>
+  <div class="prose">
+    {{ .Content }}
+  </div>
+</article>
+{{ end }}

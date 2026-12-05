@@ -1,0 +1,19 @@
+{{- $pag := .Paginator -}}
+{{- if gt $pag.TotalPages 1 }}
+<nav class="pager" aria-label="Pagination">
+  {{- if $pag.HasPrev }}
+  {{- if eq $pag.PageNumber 2 }}
+  <a href="{{ .RelPermalink }}" rel="prev">&larr; Newer</a>
+  {{- else }}
+  <a href="{{ relURL (printf "%spage/%d/" .RelPermalink (sub $pag.PageNumber 1)) }}" rel="prev">&larr; Newer</a>
+  {{- end }}
+  {{- else }}
+  <span class="pager-disabled" aria-hidden="true">&larr; Newer</span>
+  {{- end }}
+  {{- if $pag.HasNext }}
+  <a href="{{ relURL (printf "%spage/%d/" .RelPermalink (add $pag.PageNumber 1)) }}" rel="next">Older &rarr;</a>
+  {{- else }}
+  <span class="pager-disabled" aria-hidden="true">Older &rarr;</span>
+  {{- end }}
+</nav>
+{{- end }}

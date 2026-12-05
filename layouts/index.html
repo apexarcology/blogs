@@ -1,0 +1,31 @@
+{{ define "main" }}
+<section class="hero" aria-labelledby="hero-title">
+  <img class="hero-mark" src="{{ site.Params.logo | relURL }}" alt="" width="56" height="56">
+  <h1 class="hero-title" id="hero-title">{{ site.Title }}</h1>
+  <p class="hero-tagline">{{ site.Params.description }}</p>
+  {{- with .Content }}
+  <div class="hero-intro">{{ . }}</div>
+  {{- end }}
+</section>
+
+<section aria-labelledby="recent-heading">
+  <div class="section-heading">
+    <h2 id="recent-heading">Latest posts</h2>
+    <span class="heading-rule" aria-hidden="true"></span>
+  </div>
+  {{- $pag := .Paginator }}
+  {{- if $pag }}
+  {{- $count := $pag.Pages | len }}
+  {{- if $count }}
+  <ul class="post-grid">
+    {{- range $pag.Pages }}
+    {{ partial "post-card.html" . }}
+    {{- end }}
+  </ul>
+  {{ partial "pager.html" $ }}
+  {{- else }}
+  <p class="empty-note">No posts yet.</p>
+  {{- end }}
+  {{- end }}
+</section>
+{{ end }}

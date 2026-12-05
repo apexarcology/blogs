@@ -1,0 +1,22 @@
+{{ define "main" }}
+<header class="page-header">
+  <h1>{{ .Title }}</h1>
+  {{- with .Description }}
+  <p class="page-description">{{ . }}</p>
+  {{- end }}
+</header>
+{{- $pag := .Paginator }}
+{{- if $pag }}
+{{- $count := $pag.Pages | len }}
+{{- if $count }}
+<ul class="post-grid">
+  {{- range $pag.Pages }}
+  {{ partial "post-card.html" . }}
+  {{- end }}
+</ul>
+{{ partial "pager.html" $ }}
+{{- else }}
+<p class="empty-note">No posts yet.</p>
+{{- end }}
+{{- end }}
+{{ end }}
