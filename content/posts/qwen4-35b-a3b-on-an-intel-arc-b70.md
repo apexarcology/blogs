@@ -1,5 +1,5 @@
 ---
-title: "Qwen4 35B-A3B on an Intel Arc B70: what 37 tok/s of local MoE feels like"
+title: "Qwen4 35B-A3B on an Intel Arc B70"
 date: 2026-12-05
 description: "A 35B mixture-of-experts model on a 32 GB Intel card: decode rates measured two days running, first-token behavior, memory fit, and the task checks that came with it."
 categories: ["benchmarks"]
