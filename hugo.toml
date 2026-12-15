@@ -1,5 +1,4 @@
-# Project URL until the CNAME is live; switch to https://blogs.apexarcology.com/ afterwards.
-baseURL = "https://apexarcology.github.io/blogs/"
+baseURL = "https://blogs.apexarcology.com/"
 locale = "en-us"
 title = "Apex Arcology"
 hasCJKLanguage = false
