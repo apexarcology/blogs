@@ -27,10 +27,11 @@ config:
 ---
 flowchart TD
     accTitle: Model request flow through LiteLLM
-    accDescr: Open WebUI, Hermes, and Hindsight request model aliases with their own keys. LiteLLM routes requests to the GPU broker, Ollama, or a hosted provider.
-    WebUI["Open WebUI"] --> Gateway["LiteLLM<br/>Virtual key + model alias"]
-    Hermes["Hermes"] --> Gateway
-    Hindsight["Hindsight"] --> Gateway
+    accDescr: OpenCode uses Chat Completions, Codex CLI uses Responses, and Claude Code uses Messages. Open WebUI, Hermes, and Hindsight share the gateway. LiteLLM routes requests to the GPU broker, Ollama, or hosted providers.
+    OpenCode["OpenCode"] -->|"/v1/chat/completions"| Gateway["LiteLLM<br/>Virtual key + model alias"]
+    Codex["Codex CLI"] -->|"/v1/responses"| Gateway
+    Claude["Claude Code"] -->|"/v1/messages"| Gateway
+    Apps["Open WebUI, Hermes, and Hindsight"] --> Gateway
     Gateway --> Broker["GPU broker<br/>Qwen"]
     Gateway --> Ollama["Ollama<br/>Gemma and embeddings"]
     Gateway --> Hosted["Hosted providers"]
