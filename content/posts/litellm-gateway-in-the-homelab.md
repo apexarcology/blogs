@@ -76,6 +76,34 @@ For OpenCode, add an OpenAI-compatible provider in `opencode.jsonc`. Replace the
 
 A first streamed answer confirms the basic connection. Then ask the harness to read a file in a scratch project and explain it. That exercises a tool call and the follow-up turn. Check that usage landed under the intended key, and try a configured alias outside the key's allowlist to verify the access boundary.
 
+## How authentication works
+
+We issue each coding workload a LiteLLM virtual key with access to the model aliases it needs. OpenCode reads the key from `LITELLM_API_KEY` in the example above. Codex can read the same environment variable through its provider's `env_key` setting. Claude Code reads its gateway key through `ANTHROPIC_AUTH_TOKEN`. Each tool sends its own key as a bearer credential to the gateway. [LiteLLM virtual keys](https://docs.litellm.ai/docs/proxy/virtual_keys) · [Codex CLI authentication](https://docs.litellm.ai/docs/proxy/client_setup/codex_cli) · [Claude Code authentication](https://docs.litellm.ai/docs/proxy/client_setup/claude_code)
+
+```mermaid
+---
+config:
+  theme: dark
+---
+sequenceDiagram
+    accTitle: LiteLLM virtual key authentication
+    accDescr: A coding tool sends its virtual key and model alias. LiteLLM checks access before calling the backend with the credential configured for that route, when required.
+    participant Client as Coding tool
+    participant Gateway as LiteLLM
+    participant Backend as Model backend
+    Client->>Gateway: API request with virtual key and model alias
+    Gateway->>Gateway: Validate key and check access to alias
+    alt Key invalid or alias denied
+        Gateway-->>Client: Reject request
+    else Access allowed
+        Gateway->>Backend: Forward using route credential if required
+        Backend-->>Gateway: Return model output
+        Gateway-->>Client: Return output and track usage by key
+    end
+```
+
+LiteLLM owns upstream authentication. A hosted route can use a provider API key configured at the gateway, while a local route uses whatever authentication its backend requires. The coding tool only needs its gateway key. If we rotate that key, we update the workload's credential at the gateway and in the client environment. The backend credential has its own rotation cycle. [LiteLLM client authentication options](https://docs.litellm.ai/docs/proxy/client_setup/overview) · [LiteLLM model access rules](https://docs.litellm.ai/docs/proxy/access_management/llm)
+
 ## Teams made model access easier to reason about
 
 Teams turned out to be one of our favorite features. We organized keys into three teams based on the work they do. Those teams are Assistant, Photography, and SDLC. A photography workflow and a coding worker can share the same gateway while keeping their own credentials and model choices. The SDLC team has a model allowlist covering the local Qwen and subscription-backed coding routes it uses. Assistant and Photography rely on their individual key allowlists. Hindsight's key is scoped to its generation and embedding models. [LiteLLM team and application model access](https://docs.litellm.ai/docs/proxy/access_management/llm)
