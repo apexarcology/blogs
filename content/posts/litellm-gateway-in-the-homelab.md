@@ -49,7 +49,7 @@ A coding harness connects to the LiteLLM endpoint that speaks its native protoco
 | Codex CLI with `wire_api = "responses"` | `POST /v1/responses` | `https://llm.example.com/v1` |
 | Claude Code with Anthropic Messages | `POST /v1/messages` | `https://llm.example.com` |
 
-The client appends the operation path. For discovery, `GET /v1/models` can help check what the gateway exposes to the key. In OpenCode's custom provider configuration, list the model aliases you want to use. Our Hindsight embeddings also go through LiteLLM, on `POST /v1/embeddings`. [LiteLLM client setup overview](https://docs.litellm.ai/docs/proxy/client_setup/overview) · [Codex CLI setup](https://docs.litellm.ai/docs/proxy/client_setup/codex_cli) · [Claude Code setup](https://docs.litellm.ai/docs/proxy/client_setup/claude_code)
+The client appends the operation path. Our Hindsight embeddings also go through LiteLLM, on `POST /v1/embeddings`. [LiteLLM client setup overview](https://docs.litellm.ai/docs/proxy/client_setup/overview) · [Codex CLI setup](https://docs.litellm.ai/docs/proxy/client_setup/codex_cli) · [Claude Code setup](https://docs.litellm.ai/docs/proxy/client_setup/claude_code)
 
 For OpenCode, add an OpenAI-compatible provider in `opencode.jsonc`. Replace the example URL and `qwen-coder` with your gateway's URL and configured model alias. Set `LITELLM_API_KEY` in the environment to the virtual key issued for OpenCode. The model appears as `litellm/qwen-coder` in OpenCode. [OpenCode custom provider configuration](https://opencode.ai/docs/providers#custom)
 
@@ -109,6 +109,18 @@ LiteLLM owns upstream authentication. A hosted route can use a provider API key 
 Teams turned out to be one of our favorite features. We organized keys into three teams based on the work they do. Those teams are Assistant, Photography, and SDLC. A photography workflow and a coding worker can share the same gateway while keeping their own credentials and model choices. The SDLC team has a model allowlist covering the local Qwen and subscription-backed coding routes it uses. Assistant and Photography rely on their individual key allowlists. Hindsight's key is scoped to its generation and embedding models. [LiteLLM team and application model access](https://docs.litellm.ai/docs/proxy/access_management/llm)
 
 That segmentation is handy even when one person runs the whole lab. Giving a coding workflow a new model can be a change to that workflow's access. Its model catalog can grow without changing what the assistants or photography jobs can call. In a larger organization, the same structure gives teams a way to own their credentials and model access without running a proxy per team.
+
+### See which models your key can use
+
+Run `GET /v1/models` with the same virtual key your coding tool uses. LiteLLM returns gateway aliases scoped to that credential. An SDLC key can list the coding routes its team and key allow. An Assistant key can return a different list, even though both requests go to the same gateway. A key set to **All Team Models** inherits the team's list. An explicit key allowlist can narrow it further. [LiteLLM team and application model access](https://docs.litellm.ai/docs/proxy/access_management/llm) · [LiteLLM model listing behavior](https://docs.litellm.ai/release_notes/v1.108.0/v1-108-0)
+
+```sh
+curl -fsS https://llm.example.com/v1/models \
+  -H "Authorization: Bearer ${LITELLM_API_KEY}" |
+  jq -r '.data[].id'
+```
+
+Use the returned alias as the model ID in the OpenCode provider configuration above. For a coding harness, choose a chat-capable alias and run a short tool-call test. If your expected alias is missing, check the team associated with the key and the key's model settings.
 
 ## Where the API abstraction leaked
 
