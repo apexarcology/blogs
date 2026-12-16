@@ -38,6 +38,43 @@ flowchart TD
 
 We migrated clients in stages. Hindsight needed generation and embeddings. Open WebUI needed interactive chat. Hermes needed the appropriate model access for its default, Mina, and software delivery profiles. Moving them individually made it possible to verify each workload with its own key and narrow a regression to the client that had just moved.
 
+## Connecting coding tools to the gateway
+
+A coding harness connects to the LiteLLM endpoint that speaks its native protocol. The same gateway can serve all three protocols below, and each tool can use its own virtual key and a model alias that key is allowed to call.
+
+| Client | LiteLLM route | Base URL to configure |
+| --- | --- | --- |
+| OpenCode with an OpenAI-compatible provider | `POST /v1/chat/completions` | `https://llm.example.com/v1` |
+| Codex CLI with `wire_api = "responses"` | `POST /v1/responses` | `https://llm.example.com/v1` |
+| Claude Code with Anthropic Messages | `POST /v1/messages` | `https://llm.example.com` |
+
+The client appends the operation path. For discovery, `GET /v1/models` can help check what the gateway exposes to the key. In OpenCode's custom provider configuration, list the model aliases you want to use. Our Hindsight embeddings also go through LiteLLM, on `POST /v1/embeddings`. [LiteLLM client setup overview](https://docs.litellm.ai/docs/proxy/client_setup/overview) · [Codex CLI setup](https://docs.litellm.ai/docs/proxy/client_setup/codex_cli) · [Claude Code setup](https://docs.litellm.ai/docs/proxy/client_setup/claude_code)
+
+For OpenCode, add an OpenAI-compatible provider in `opencode.jsonc`. Replace the example URL and `qwen-coder` with your gateway's URL and configured model alias. Set `LITELLM_API_KEY` in the environment to the virtual key issued for OpenCode. The model appears as `litellm/qwen-coder` in OpenCode. [OpenCode custom provider configuration](https://opencode.ai/docs/providers#custom)
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "litellm": {
+      "name": "LiteLLM",
+      "env": ["LITELLM_API_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://llm.example.com/v1"
+      },
+      "models": {
+        "qwen-coder": {
+          "name": "Qwen Coder"
+        }
+      }
+    }
+  }
+}
+```
+
+A first streamed answer confirms the basic connection. Then ask the harness to read a file in a scratch project and explain it. That exercises a tool call and the follow-up turn. Check that usage landed under the intended key, and try a configured alias outside the key's allowlist to verify the access boundary.
+
 ## Teams made model access easier to reason about
 
 Teams turned out to be one of our favorite features. We organized keys into three teams based on the work they do. Those teams are Assistant, Photography, and SDLC. A photography workflow and a coding worker can share the same gateway while keeping their own credentials and model choices. The SDLC team has a model allowlist covering the local Qwen and subscription-backed coding routes it uses. Assistant and Photography rely on their individual key allowlists. Hindsight's key is scoped to its generation and embedding models. [LiteLLM team and application model access](https://docs.litellm.ai/docs/proxy/access_management/llm)
