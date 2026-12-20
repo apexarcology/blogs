@@ -45,7 +45,7 @@ The bursts suggested that particular review operations might be responsible, pos
 
 ## A GitHub issue made the handoff useful
 
-Bram turned that investigation into [homelab issue #655](https://github.com/apexarcology/homelab/issues/655) at 18:52 UTC. It contained the affected workload, restart timeline, measured memory usage, deployment limit, likely failure mode and two next steps.
+Bram turned that investigation into GitHub issue #655 at 18:52 UTC. It contained the affected workload, restart timeline, measured memory usage, deployment limit, likely failure mode and two next steps.
 
 The immediate mitigation was to raise the memory limit. The deeper investigation was to identify the operation that caused the allocation spike and determine whether it could be processed with a smaller memory footprint.
 
@@ -65,7 +65,7 @@ flowchart TD
     PR --> Merge["Review and merge"]
 ```
 
-At 21:24 UTC, [homelab PR #656](https://github.com/apexarcology/homelab/pull/656) was opened with a one-line change to the review deployment:
+At 21:24 UTC, PR #656 was opened with a one-line change to the review deployment:
 
 ```diff
 -          memory: 256Mi
