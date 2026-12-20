@@ -77,8 +77,10 @@ The mitigation tripled the memory ceiling while keeping the 64 MiB request. The 
 
 ## Why this felt like real SRE work
 
-In under four hours from the issue being filed, an investigation became a reviewed and merged change. Bram gathered operational evidence, scoped the problem to one container and gave our coding agent enough context to make a small, targeted change.
+What made this different was that, from the moment the alert arrived in Discord, I didn't have to intervene. Bram investigated the restarts, narrowed the problem to one container and opened a GitHub issue with the evidence and a proposed mitigation. Our coder agent picked up the issue and prepared the change. Codex reviewed it, and the pull request was merged.
 
-That's what I want from an SRE agent in the homelab. A reliable first responder who can investigate the live system, communicate the limits of his evidence and leave a concrete record that someone else can pick up.
+In under four hours from the issue being filed, the agents had taken the incident from diagnosis to a merged mitigation without me having to gather the evidence, coordinate the handoff or write the fix.
 
-The token was earned by closing the distance between an alert in Discord and a fix in GitHub.
+That's what I want from an SRE agent in the homelab. An alert used to create work for me. This time, it set in motion a workflow that produced a reviewed change on its own.
+
+That's how Bram earned his token.
