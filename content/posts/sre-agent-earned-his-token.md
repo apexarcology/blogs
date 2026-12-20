@@ -32,7 +32,7 @@ That narrowed the scope considerably. The evidence pointed to the review contain
 
 The deployment requested 64 MiB of memory and allowed a maximum of 256 MiB. At idle, the container normally used about 17–20 MiB. Even the last recorded sample from a terminated instance was only about 32.7 MiB.
 
-The low readings initially look inconsistent with an out-of-memory kill. But the incident report noted that there were 24 minutes between memory scrapes. A short-lived allocation could exceed the limit and kill the container entirely between samples.
+The low readings initially look inconsistent with an out-of-memory kill. Prometheus was configured to scrape every 30 seconds. A short-lived allocation could exceed the memory limit and trigger an OOM kill between samples.
 
 Bram's investigation captured the Prometheus signals that mattered.
 
@@ -57,9 +57,8 @@ config:
 flowchart TD
     Alert["Kubernetes alert in Discord"] --> Bram["Bram investigates"]
     Bram --> Metrics["Grafana / Prometheus: 10 restarts, OOMKilled"]
-    Bram --> Logs["Pod log investigation"]
     Metrics --> Issue["GitHub issue #655: evidence and proposed fixes"]
-    Logs --> Issue
+    Issue --> Logs["Proposed follow-up: inspect previous container logs"]
     Issue --> Coder["Coder agent raises memory limit"]
     Coder --> PR["PR #656: 256 MiB to 768 MiB"]
     PR --> Merge["Review and merge"]
