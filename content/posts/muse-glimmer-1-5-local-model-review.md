@@ -9,7 +9,7 @@ draft: false
 
 **Choose it when:** You want a local coding model with strong results on our small, fixed agentic suite. On one Arc Pro B70, Muse passed all 53 hidden tests across seven coding projects and completed its two solo builds fastest. The best decode result required DFlash2; do not treat it as a general speed ranking outside the tested workload and runtime.
 
-**Evidence:** Benchmarked December 18–19, 2026, on a Ryzen 7 5800X system with one 32 GiB Intel Arc Pro B70, using llama.cpp and Vulkan. This post reports measured local results and separates them from Meta's published specifications. Last tested: 2026-12-19.
+**Evidence:** Benchmarked December 18–19, 2026, on a Ryzen 7 5800X system with one 32 GiB Intel Arc Pro B70, using llama.cpp and Vulkan. This post reports measured local results and separates them from Meta's published specifications. The 64K configuration was [rerun on December 28](#64k-rerun-on-december-28). Last tested: 2026-12-28.
 
 ## Model at a glance
 
@@ -91,6 +91,28 @@ The same rerun's Inkling database request exceeded the 16,384-token per-slot cap
 
 The synthetic probe and agentic rerun are different workloads and software profiles. The 59.12 tok/s result is a short matched probe, not the expected decode rate for the coding suite. In the full rerun, Muse used three DFlash2 draft tokens; the optimized setup is part of the result.
 
+## 64K rerun on December 28
+
+On December 19 we also ran the suite with 65,536 tokens per slot. On December 28 we repeated that 64K configuration twice with llama.cpp b13792 instead of b13515. The other results in this review were not rerun.
+
+The host changed too: the B70 moved from a PCIe 4.0 x8 slot to a PCIe 4.0 x16 slot. These runs cannot separate the effect of the llama.cpp build from the effect of the wider link.
+
+| Metric (64K per slot) | Dec 19 (b13515, x8) | Dec 28 run 1 (b13792, x16) | Dec 28 run 2 (b13792, x16) |
+| --- | ---: | ---: | ---: |
+| Coding projects clean / hidden tests | 7/7, 53/53 | 7/7, 53/53 | 7/7, 53/53 |
+| Objective answers passing every check | 14/16 | 14/16 | 14/16 |
+| Solo native decode | 41.74 tok/s | 57.28 tok/s | 57.39 tok/s |
+| Solo wall time | 352.37 s | 389.30 s | 354.50 s |
+| Five-agent wall time | 307.83 s | 280.68 s | 291.92 s |
+| Five-agent aggregate throughput | 44.17 tok/s | 45.62 tok/s | 46.25 tok/s |
+| Near-limit exact retrievals | 5/5 | 5/5 | 5/5 |
+| Near-limit wall time | 1,156.58 s | 958.10 s | 957.52 s |
+| Peak sampled GPU-resident VRAM | 18.54 GiB | 18.54 GiB | 18.56 GiB |
+
+Solo decode was faster, but solo wall time did not clearly improve: the model took 16 turns in each new run against 9 on December 19. Each new run also had one tool-call error in a solo task.
+
+The near-limit test sends five prompts of about 59,000 tokens at once and asks each to return an identifier exactly. It checks capacity and retrieval on repetitive synthetic input, not general long-context quality. We also tried 128K per slot on December 19, where only 1 of 5 retrievals was exact; that configuration was not rerun.
+
 ## Reasons to consider it
 
 - **Full correctness on this coding suite:** 53/53 hidden tests and 7/7 clean projects across solo and concurrent runs.
@@ -104,7 +126,7 @@ The synthetic probe and agentic rerun are different workloads and software profi
 - **This is still a small coding suite:** two solo and five concurrent projects do not establish broad coding quality or reliability.
 - **Two objective answers were imperfect:** 14/16 passed every check even though the mean check fraction was 98.21%.
 - **The concurrency speed result was not the fastest:** Qwen 3.8 completed the five-agent phase in 182.05 seconds versus Muse's 301.00; it used a different vLLM XPU profile, so this is not a pure model comparison.
-- **The million-token maximum was not tested:** the agentic profile capped each slot at 16,384 tokens; long-context quality remains unknown.
+- **The million-token maximum was not tested:** the largest configuration tried was 128K per slot, and the 64K retrieval test is too narrow to establish long-context quality.
 - **Image and video weren’t exercised:** this benchmark tests coding and text tasks, not the model's multimodal capabilities.
 - **Memory reporting is partial:** sampled GPU residency was recorded, but allocated VRAM, GTT, and system RAM were not measured.
 - **The chat format changed from 1.0:** existing integrations need the correct 1.5 template and reasoning values.
@@ -128,7 +150,7 @@ hf download meta-models/Muse-Glimmer-1.5-30B-GGUF --local-dir ./muse-glimmer-1.5
 
 The benchmark used Muse's INT4 Q4_K GGUF model and separate DFlash2 draft artifact. Keep the files together and follow the current [deployment guide](https://dev.meta.ai/docs/muse-glimmer/deploy) for the runtime you choose. The tested run used llama.cpp b13515 on Vulkan, Mesa 26.3.2, five slots, an 81,920-token unified pool, a 16,384-token per-slot cap, Q8_0 KV, six CPU threads, batch 256, microbatch 128, and DFlash2 capped at three draft tokens. The full command and run artifacts are preserved in the linked benchmark report.
 
-For a reproducible comparison, pin the model hash and runtime, use the same tasks and context limits, and report single-user and concurrent phases separately. Image and video tasks, cold and warm first-token latency, and million-token context quality remain unmeasured.
+For a reproducible comparison, pin the model hash and runtime, use the same tasks and context limits, and report single-user and concurrent phases separately. Image and video tasks, cold and warm first-token latency, and million-token context quality remain unmeasured. The December 28 reruns used llama.cpp b13792 with 64K slots.
 
 ## Final recommendation
 
@@ -149,3 +171,7 @@ Use these results as evidence for one Arc Pro B70 configuration, not as a univer
 - Raw turns, generated code, hidden-test outputs, and server logs: retained on Heavyarms; not linked publicly
 - Disclosures: no sponsorship or affiliate links
 - Changes since initial review: replaced source-only assessment with the December 18–19 local benchmark results
+
+---
+
+<small>**Updated December 29, 2026:** Added the December 28 reruns of the 64K configuration (llama.cpp b13792, with the card now in a PCIe x16 slot), plus the December 19 64K and 128K context results. Revised the long-context caveat and the last-tested date. The 16K results and model comparisons are unchanged.</small>
