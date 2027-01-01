@@ -6,6 +6,9 @@ enableGitInfo = false
 preserveTaxonomyPages = true
 pagination.pagerSize = 10
 
+[services.googleAnalytics]
+id = "G-V4BWPPMXCX"
+
 [params]
 description = "AI workflows for a modern life"
 # No leading slash: relURL only prepends the baseURL path for relative input.

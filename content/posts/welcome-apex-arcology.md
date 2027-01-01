@@ -1,26 +1,28 @@
 ---
 title: "Welcome to the Apex Arcology blog"
 date: 2026-12-05
-description: "What this blog covers: AI, development, and the workflows that hold a modern life together."
+description: "How we put our homelab to work at Apex Arcology, what we check ourselves and how we put these posts together."
 categories: ["workflows"]
 tags: ["getting started"]
 draft: false
 ---
 
-This is the home for notes from the Apex Arcology build. The theme is simple: we are assembling an AI workflow ecosystem that unifies creativity, infrastructure, legal, and finance into a system humans still govern. This blog tracks the parts worth keeping.
+The application we use to review photos before we publish them runs in our homelab. If the Kubernetes pod running it keeps restarting, I get an alert in Discord. Usually that sends me to Grafana, then to the pod logs and finally into the repository to see what needs changing.
 
-## What you will find here
+One of the jobs we'd like to hand off to Bram, our SRE agent, is figuring out why the pod restarted. If he can put what he found in a GitHub issue, Brooks, our coding agent, can pick it up from there.
 
-- **AI** — practical notes on models, tools, and the agents we build around them. Not hype; what actually worked.
-- **Development** — software, infrastructure, and the craft of building systems that stay maintainable.
-- **Workflows** — the connective tissue. How intent becomes an outcome, which steps stay human, and where the handoffs break.
+After the change goes out, I'm still going back to Grafana. I want to see if the pod restarted again.
 
-## How posts are made
+## What we try in the homelab
 
-Every post here is written, reviewed, and approved by a person. AI does the heavy lifting — drafting, summarizing, and catching gaps — but the approval step is explicit and non-negotiable. If a post is published, it is because a human stood behind it.
+When we're picking a model for Brooks, one of the numbers we get back is how many tokens a second it generates on our GPU. What I'm usually waiting on is the pull request. So we also time how long the coding jobs take and run our own tests against the code we get back.
 
-## A note on this site
+This is where we keep notes on what we're building at Apex Arcology, from the hardware we run those models on to the software we use in the photography studio. We're also putting together workflows for legal and financial work. As we write about those, we'll cover what we give the agent and where it has to wait for a person to review the work.
 
-This site is a Hugo site deployed to GitHub Pages, built around the [Apex Arcology brand guidelines](https://github.com/apexarcology/blogs/tree/main/asset). The blog itself is the first public surface of the ecosystem, so it follows the same rules: a small, exact palette, calm typography, and copy that says what it means.
+## How we put a post together
 
-Expect short posts, working examples, and the occasional correction when a workflow fails in the open.
+We use AI to help draft posts, summarize our notes and catch things we missed. A person writes, reviews and approves each post before it goes up. When we have a working example we'll include it. If we find out later that we got something wrong, we'll correct it here.
+
+## The blog itself
+
+We use Hugo to build the blog and GitHub Pages to publish it. This was the first public site where we used the [Apex Arcology brand guidelines](https://github.com/apexarcology/blogs/tree/main/asset). If you're curious about the colors or the type we use here, that's where you'll find them.
