@@ -7,9 +7,11 @@ tags: ["qwen4", "intel arc", "llama.cpp", "benchmarks"]
 draft: false
 ---
 
-**Choose instead:** [Qwen3.8 27B](https://huggingface.co/Qwen/Qwen3.8-27B), if your workload needs the 64K context window or the last few tokens-per-second of raw decode — Qwen4 35B-A3B stays within 8% of it on the same machine and is far gentler on memory, but the blind preference review is pending, so treat the quality head-to-head as open.
+We already had [Qwen3.8 27B](https://huggingface.co/Qwen/Qwen3.8-27B) running on Heavyarms, our Ryzen 7 5800X box with a 32 GB Intel Arc Pro B70. We tried Qwen4 35B-A3B on the same machine. The three files we downloaded came to 30.64 GiB.
 
-**Evidence:** Two days of streaming decode (six requests a day — three short, three long — at temperature 0, 256 tokens each), warm/cold first-token latency, VRAM residency, and a twelve-task scenario suite, all measured on our Ryzen 7 5800X box with a 32 GB Intel Arc Pro B70. Last tested: 2026-12-05.
+Once we had llama.cpp serving it, we were using about 19.8 GiB of VRAM during generation. We had some of the tensors in system memory. We were still getting about 37 tokens per second.
+
+We streamed six replies a day on December 4 and 5, 2026, three with a short prompt and three with a longer one. We averaged 37.08 tok/s the first day and 37.01 the second. On the strict JSON tasks the values were right every time. Our parser rejected every one of those replies.
 
 ## Model at a glance
 
@@ -25,15 +27,15 @@ draft: false
 | License | Apache 2.0 (per the [Hugging Face model card](https://huggingface.co/Qwen/Qwen4-35B-A3B)) |
 | Local availability | Community GGUF download ([ggml-org/Qwen4-35B-A3B-GGUF](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF)); no account required |
 
-## Can your hardware run it?
+## How we got it running on Heavyarms
 
 | Configuration | Evidence | Memory and context | Experience |
 | --- | --- | --- | --- |
 | AMD Ryzen 7 5800X + 32 GB Intel Arc Pro B70 ("Heavyarms"), offloaded layers in system RAM | Measured | 30.64 GiB artifact > 32 GB VRAM, so the model splits across VRAM and system RAM; ~19.8 GiB resident in VRAM at decode; 4K context | ~37 tok/s decode, sub-100 ms warm first token, within 8% of the vLLM baseline on the same box |
 
-The quantization is larger than the card, so "runs" here means "serves at a usable rate," not "fully resident": llama.cpp keeps the working set in VRAM and spills per-layer tensors to system RAM. At decode, 19.8 GiB was resident in VRAM, leaving headroom for the OS, the Vulkan runtime, and the 4K KV cache. We have no measurement on a smaller-VRAM configuration, so do not extrapolate: below some VRAM floor the split moves the whole model's critical path onto system memory bandwidth, and the rate will fall well away from 37 tok/s.
+The units make a difference here. The 30.64 GiB download works out to about 32.9 GB. We used llama.cpp with Vulkan to keep part of the model in system RAM. That left us room on the card for the OS, Vulkan and the KV cache at 4K. We haven't tried a smaller card. The more data we have to move through system RAM for each token, the more the speed of that memory matters.
 
-## What I tested
+## What we tested
 
 | Setting | Value |
 | --- | --- |
@@ -48,34 +50,34 @@ The quantization is larger than the card, so "runs" here means "serves at a usab
 | Workload | Single user; six streaming requests per day (three short at 57 tokens, three long at 1,381); tools used in the scenario suite |
 | Procedure | Cold vs. warm distinguished (first uncached request vs. cached repeats); measured on consecutive days, Dec 4 and Dec 5; per-request values reported as day averages and ranges |
 
-## Real tasks: strengths and failures
+## What we could use straight out of the reply
 
-The December 5 scenario suite gave twelve tasks — coding fixtures, strict JSON, evidence checks, exact output contracts, tool calls, and writing prompts — two answers each at fixed seeds, no retries.
+On December 5 we gave Qwen4 twelve tasks covering code, JSON, evidence checks, exact output requirements, tool calls and writing. We asked for two answers to each task with fixed seeds and no retries. For the code we could run tests. For the replies going to another application we had to check what that application could read.
 
 | Task | Test and success criterion | Result | Why it matters |
 | --- | --- | --- | --- |
-| Coding fixtures | 32 executable fixtures (interval merging, stable event deduplication, …); output correct and inputs preserved | 32/32 passed, both benchmark days | The workhorses pass cleanly |
-| Arithmetic / small code | 13-case `is_prime` implementation; each case must return the right boolean | 13/13 passed, both days | Deterministic correctness on enumerable logic |
-| Structured tool calls | Weather tool calls against a fixed schema; call must be well-formed | Passed on both days | Reliable function calling for agentic use |
-| Exact output contract | Six-line checklist: fixed prefixes, word-count limits, banned words; all 14 checks must pass | 1 of 2 answers passed all 14; the other missed by a single word | Short enumerable constraints are its home turf, but not airtight |
-| Strict JSON | Output must parse; fields arithmetically and structurally correct | Content correct, but wrapped in Markdown fences — parser rejected it | Correct reasoning, wrong packaging |
+| Coding fixtures | 32 executable fixtures (interval merging, stable event deduplication, …); output correct and inputs preserved | 32/32 passed, both benchmark days | We could use the result and keep the original inputs |
+| Arithmetic / small code | 13-case `is_prime` implementation; each case must return the right boolean | 13/13 passed, both days | We ran all 13 cases on each day |
+| Structured tool calls | Weather tool calls against a fixed schema; call must be well-formed | Passed on both days | We checked the call against the weather tool's schema |
+| Exact output contract | Six-line checklist: fixed prefixes, word-count limits, banned words; all 14 checks must pass | 1 of 2 answers passed all 14; the other missed by a single word | One word was enough to fail a check |
+| Strict JSON | Output must parse; fields arithmetically and structurally correct | Content correct, but wrapped in Markdown fences — parser rejected it | We had to strip the fences before parsing |
 | Evidence checks / writing | Part of the twelve-task suite | Per-task results not broken out in the run notes; overall read: strong | — |
 
-### A result that worked
+### Keeping the inputs intact
 
-**Prompt:** (Representative of the coding fixtures; exact prompts are in the raw results.) A short interval-merging task with fixed inputs, asking for corrected output with the inputs preserved.
+One of the coding tasks was to merge overlapping intervals. We gave it a fixed set of inputs and checked those inputs again after the function returned.
 
-**Response:** (Not quoted in the run notes.) Merged the intervals correctly; the fixture's inputs came back untouched.
+It merged the intervals correctly and left the original inputs alone.
 
-**Assessment:** One of 32 fixtures, representative of the class: all 32 passed on both benchmark days with inputs preserved. Success criterion — correct output, inputs intact — met with no manual judgment needed.
+We ran 32 coding fixtures on both days. All 32 passed each time. The examples here summarize the tasks from the run notes. The exact prompts are in the raw results and we didn't keep verbatim replies in the notes.
 
-### A result that failed
+### What the JSON parser got
 
-**Prompt:** (Representative of the strict-JSON tasks; exact prompts are in the raw results.) A task whose output contract is a single JSON object, parse-checked by the client.
+We asked for one JSON object. The fields were there, the arithmetic was right and the structure was what we had asked for.
 
-**Response:** (Not quoted in the run notes.) A JSON object that was arithmetically and structurally correct — but wrapped in Markdown fences.
+Qwen4 put Markdown fences around it.
 
-**Assessment:** The parser rejected the fences, so the answer failed its delivery contract even though the content was right. It repeated across every strict-JSON answer in the suite, and one line of fence-stripping in the client recovers all of it. That is a packaging habit, not a model-intelligence problem — but it is the kind of thing that burns you the first time you wire this into an automated pipeline.
+We got fences around every strict JSON answer. One line in the client to strip them was enough to get all of those answers through the parser. Any client that tries to parse the reply directly still runs into the same issue.
 
 ## Speed and resource use
 
@@ -89,48 +91,38 @@ The December 5 scenario suite gave twelve tasks — coding fixtures, strict JSON
 | Peak memory | ~19.8 GiB resident in VRAM | llama.cpp Vulkan; 4K context; offloaded layers in system RAM |
 | Power or energy | Not measured | — |
 
-Raw per-request logs: not linked in the run notes (update this post with the link when they are published).
+The run notes don't include a link to the individual request logs.
 
-## Reasons to choose it
+## Waiting for the first token
 
-- Decodes at ~37 tok/s on a 32 GB Intel Arc card, within 8% of a vLLM deployment that is doing speculative decoding in its favor — chat-speed on hardware most people already own.
-- The rate is remarkably repeatable: the two-day average moved 0.19%, and per-request spread stayed inside 36.50–37.42 tok/s. A number this stable is one you can plan a product around.
-- Warm first-token latency is sub-100 ms, so interactive use feels decode-dominated rather than prefill-dominated — and the broker's idle-unload policy (models stay loaded for two hours) means the 2.16 s cold prefill is usually paid long before anyone asks.
-- The MoE design earns its keep: ~3B active parameters keep most of the 35B off the critical path, which is what makes a 30.64 GiB artifact feel like a small model per token.
-- It beats the incumbent's uncached first-token times (0.85–0.90 s) on warm repeats, and decode is flat across context depth in the tested range (57 vs. 1,381-token prompts).
+With the 1,381-token prompt it took 2.16 seconds to get the first token back. When we sent it again with the prefix cached, it took 98 milliseconds. Our broker keeps the model loaded for two hours after the last request. Whether llama.cpp has already processed the prompt makes a difference even while the model is loaded.
 
-## Reasons to avoid it
+Within the range we tried, the length of the prompt made very little difference once Qwen4 started answering. We got 37.30 tok/s on the 57-token prompt and 36.73 on the longer one. On December 5 the slowest request came in at 36.50 tok/s and the fastest at 37.42. The two daily averages were within 0.19% of each other.
 
-- Strict JSON output arrives Markdown-fenced, which parsers reject; every strict-JSON answer in the suite was correct underneath but failed the delivery contract until fence-stripping was added client-side.
-- The 30.64 GiB artifact does not fit in 32 GB VRAM, so the deployment is a VRAM/system-RAM split — it "runs," but it is not a fully-resident model, and the memory floor for smaller cards is unmeasured.
-- The configured context is 4K, and the cold first token on the longest tested prompt was 2.16 s — slower than the vLLM baseline's 0.85–0.90 s uncached; the smaller context window is the price of the Vulkan stack here.
-- Exact output contracts are near, not airtight: on the 14-check checklist, one of two seeded answers missed by a single word.
-- Quality head-to-head is still open: Qwen3.8 has not run the scenario suite, and the blind preference review is pending.
-
-## Alternatives worth considering
+## What we already had running on the same card
 
 | Model and tested variant | Prefer it when | Tradeoff | Evidence |
 | --- | --- | --- | --- |
 | [Qwen3.8 27B](https://huggingface.co/Qwen/Qwen3.8-27B), GPTQ-INT4, vLLM on XPU, 64K context, three MTP speculative tokens | You need 64K context or the raw decode edge | 27B dense at 64K is a heavier memory profile; slower warm first token (0.85–0.90 s uncached vs. Qwen4's 0.098 s warm) | Same-machine test: 40.16/40.43 tok/s over Dec 4–5 vs. Qwen4's 37.08/37.01; different quantization and context, so this compares deployed profiles, not architectures |
 
-The comparison is deliberately uneven in the ways that matter in opposite directions: different stacks, quantizations, and context sizes. It measures what Qwen4 has to earn its place next to — the incumbent on the same box — not which architecture wins in the abstract. Qwen3.8's scenario-suite results and the blind preference review are pending; when they land, this table gets a quality column.
+Qwen3.8 was running with vLLM, a 64K window and three speculative tokens. For Qwen4 we used llama.cpp, a different quantization and a 4K window. Those are the two configurations we could actually choose between on Heavyarms. We haven't measured Qwen4 at 64K here.
 
-## Run the exact setup
+## The settings we used with llama.cpp
 
-1. Install llama.cpp, pinned at b13002 (the pinned build is referenced in the run notes; the build/URL steps were not recorded).
-2. Download the community Q4_K_M GGUF conversion of Qwen4 35B-A3B — three shards — and verify the SHA-256 (checksum recorded in the run notes, not pasted here).
-3. Run with the Vulkan backend, 4K context, one slot, six CPU threads, per-layer tensors in system RAM, and thinking disabled (exact command not recorded in the run notes).
-4. Verify: expect ~19.8 GiB VRAM residency at decode and ~37 tok/s sustained over a 256-token streaming completion.
+1. We pinned llama.cpp at b13002. We didn't record the build steps or the download URL for that build.
+2. We downloaded all three shards of the community Q4_K_M GGUF and verified the SHA-256. The checksum is in the run notes.
+3. We used Vulkan with a 4K context, one slot, six CPU threads and per-layer tensors in system RAM. We turned thinking off.
+4. We streamed 256 tokens per request at temperature 0 and checked VRAM usage during generation.
 
-**Configuration / commands:** The exact invocation was not recorded in the run notes — the table in "What I tested" is the full configuration as measured.
+We didn't save the exact launch command. The settings above are what we have for this run.
 
-**Offline behavior:** Not tested (model, weights, and runtime are all local; no external retrieval or telemetry observed, but no explicit offline run was performed).
+We ran the model locally and saw no external retrieval or telemetry. We haven't tried disconnecting the machine and running the suite again.
 
-## Final recommendation
+## What we'd still like to compare
 
-If you are evaluating local models on hardware you already own — specifically an Intel Arc card with 32 GB — Qwen4 35B-A3B at Q4_K_M is a credible chat-scale deployment today: ~37 tok/s decode that repeats to within a fifth of a percent across days, sub-100 ms warm first tokens, and task checks that mostly pass, with the failures in packaging rather than reasoning.
+If we need the 64K window with the setups we tested, we'd use Qwen3.8. It also generated a few more tokens a second. On our short requests Qwen4 came within about 8% of it. We had room left on the card, though we were also using system memory for the model.
 
-Skip it (or wait) if you need 64K context, hard 100% compliance with exact output contracts, or a final verdict on quality against Qwen3.8 — none of those are answered here. The evidence that would change this review: Qwen3.8's scenario-suite results and the blind preference review. If the incumbent wins that head-to-head on quality at a context you actually use, the 8% decode gap stops being noise.
+What we'd like to know is how often we'd have to fix an answer before we could use it. We know what happened to Qwen4's JSON. We still need to give Qwen3.8 the same twelve tasks and finish the blind writing comparison before we can say which set of answers we'd rather keep.
 
 ## Sources, test files, and updates
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Write Like Me"
+  short_description: "Draft and edit in my everyday or technical voice"
+  default_prompt: "Use $write-like-me to turn these notes into a draft in my voice."
