@@ -3,8 +3,8 @@ title: "LiteLLM as the gateway for our AI agents"
 slug: "how-we-built-our-litellm-gateway"
 date: 2026-12-15
 description: "How we use LiteLLM to connect agents to models and MCP tools, segment access with teams and virtual keys, and learn from usage. Where Skills Hub fits into the same architecture."
-categories: ["workflows"]
-tags: ["litellm", "homelab", "llm gateway", "ai agents", "mcp", "agent skills", "observability"]
+categories: ["platform"]
+tags: ["litellm", "homelab", "llm gateway", "agents", "mcp", "agent skills", "observability"]
 draft: true
 ---
 

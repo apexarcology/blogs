@@ -3,7 +3,7 @@ title: "What we learned using Hindsight for agent memory"
 date: 2026-12-14
 slug: "shared-agent-memory-with-hindsight"
 description: "A retrospective on sharing memory across Claude Code and Codex, dealing with stale recall, and keeping a self-hosted memory service recoverable."
-categories: ["workflows"]
+categories: ["platform"]
 tags: ["agent memory", "hindsight", "homelab", "mcp"]
 draft: true
 ---

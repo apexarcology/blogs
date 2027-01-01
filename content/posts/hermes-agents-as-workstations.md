@@ -3,8 +3,8 @@ title: "One Hermes gateway, a workstation for every agent"
 date: 2026-12-19
 slug: "hermes-agents-as-workstations"
 description: "Why we keep agent profiles in one Hermes gateway and give agents their own Kubernetes workstations, starting with our software delivery agents."
-categories: ["workflows"]
-tags: ["hermes agent", "kubernetes", "homelab", "ai agents", "security"]
+categories: ["platform"]
+tags: ["hermes agent", "kubernetes", "homelab", "agents", "security"]
 draft: false
 ---
 
