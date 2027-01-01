@@ -147,7 +147,7 @@ B-Line's author also publishes weights for Qwen4 35B-A3B. We tried the same long
 
 We stopped the llama.cpp runs partway through and finished testing B-Line on its own. B-Line scored 631 out of 710. How would Qwen4 have done with the weights we were using on llama.cpp? We don't have that score.
 
-**We dropped the quality comparison for Qwen4** and moved it over based on the other checks. We ran Qwen4 with thinking off throughout. Our earlier [Qwen4 review]({{< relref "qwen4-35b-a3b-on-an-intel-arc-b70.md" >}}) covers the model itself.
+**We dropped the quality comparison for Qwen4** and moved it over based on the other checks. We ran Qwen4 with thinking off throughout. Our earlier [Qwen4 review]({{< relref "/posts/models/qwen4-35b-a3b-review-on-the-intel-arc-pro-b70.md" >}}) covers the model itself.
 
 B-Line passed all 26 API checks, including the three llama.cpp missed. It found all 20 needles in the long prompts and recalled all 320 items from earlier conversations.
 

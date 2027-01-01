@@ -4,8 +4,11 @@
   {{- with .Description }}
   <p class="page-description">{{ . }}</p>
   {{- end }}
+  {{- range .Sections }}
+  <p class="page-description"><a href="{{ .RelPermalink }}">{{ .Title }} &rarr;</a></p>
+  {{- end }}
 </header>
-{{- $pag := .Paginator }}
+{{- $pag := .Paginate .RegularPagesRecursive }}
 {{- if $pag }}
 {{- $count := $pag.Pages | len }}
 {{- if $count }}

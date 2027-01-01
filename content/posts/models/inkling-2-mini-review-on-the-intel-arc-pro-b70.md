@@ -1,21 +1,24 @@
 ---
-title: "Inkling 2 Mini on an Arc Pro B70: faster concurrent output, uneven coding"
+title: "Inkling 2 Mini review on the Intel Arc Pro B70"
+slug: "inkling-2-mini-review-on-the-intel-arc-pro-b70"
+aliases:
+  - "/posts/2026/12/inkling-2-mini-on-an-arc-pro-b70-faster-concurrent-output-uneven-coding/"
 date: 2026-12-19
-description: "A measured local review of Inkling 2 Mini IQ4_NL: synthetic throughput, coding-agent results, context-cap failures, and the limits of the benchmark."
+description: "Five agents using Inkling 2 Mini passed all 73 tests they wrote. Two of our own checks caught a problem with the order of the ledger reports on the Arc Pro B70."
 categories: ["benchmarks"]
 tags: ["inkling 2 mini", "thinking machines", "local models", "multimodal"]
 draft: false
 ---
 
-We had five coding agents working on five different projects with Inkling 2 Mini. Between them they wrote 73 tests. All 73 passed.
+We gave five coding agents five different projects on the Intel Arc Pro B70 in our homelab. With Inkling 2 Mini they wrote 73 tests between them. All 73 passed.
 
-We ran another 25 tests the agents hadn't seen. Inkling passed 23.
+We had another 25 tests the agents hadn't seen. The code passed 23.
 
-Both failures were in the ledger. We were checking the order of the reports. The other four projects passed all of our tests.
+Both misses were on the ledger. Two of our tests checked the order the reports came back in. The other four projects passed everything we gave them.
 
-We ran the same projects with Muse Glimmer 1.5 on December 19, 2026. Inkling finished the five concurrent projects about 17 seconds sooner. With Muse we got all five projects back with the tests passing.
+With all five running at once, Inkling finished about 17 seconds ahead of Muse Glimmer 1.5. We waited the extra 17 seconds for Muse and all five passed.
 
-We used one Intel Arc Pro B70 in the homelab for both models. Here's what happened when we gave each of them a project to work on by itself.
+We also gave both models two projects to run one at a time. On the database project we ended up looking at the length of the request the agent sent.
 
 ## How we ran the projects
 
@@ -30,11 +33,13 @@ We used one Intel Arc Pro B70 in the homelab for both models. Here's what happen
 | Workload | Two solo coding projects, five concurrent coding agents, and twelve single-response scenarios with two seeds each |
 | Procedure | Sequential model runs; generated workspaces were independently graded against hidden tests |
 
-### We ran out of room on the database project
+### The database request was 1,464 tokens too long
 
-We also ran two projects one at a time. The agent passed all 12 of its own tests across the two projects. On the database project it ran out of context. Before the agent could write its tests, it sent a request with 17,848 tokens. We had given it 16,384.
+We split the 81,920-token pool into five slots with a limit of 16,384 tokens apiece. When we ran just one agent, that slot still had the same limit.
 
-We started with a short speed test on December 18 and ran the comparison on December 19, 2026. We used the same seven projects, 53 hidden tests and fixed scenarios for Muse and Inkling. Each model started in a fresh workspace. We wrote our own versions of the tasks from the comparison screenshots we had. We didn't have the original code or prompts.
+On the database job the agent sent a request with 17,848 tokens. That stopped it before it could write its own tests for the database. The 12 tests Inkling wrote across the solo jobs all passed.
+
+Our grader gave the database a malformed write-ahead log and checked whether it caught the corruption. We also checked for a conflict after a delete and recreate. It missed both.
 
 | Task | Result | What it shows |
 | --- | --- | --- |
@@ -44,9 +49,9 @@ We started with a short speed test on December 18 and ran the comparison on Dece
 | Objective scenarios | 14/16 answers passed every check; 91.07% mean objective check fraction | Same number of fully successful answers as Muse, but lower mean check coverage |
 | Blind writing preference | Pending | No preference result is available |
 
-Our grader checked whether the database caught corruption in a malformed write-ahead log and whether it detected a conflict after a delete and recreate. It missed both.
+We started with a short speed test on December 18. On December 19, 2026, we gave Inkling and Muse the same seven projects, 53 hidden tests and fixed scenarios. Each model started with a clean workspace. We wrote our own versions of the jobs from comparison screenshots. We didn't have the original code or prompts.
 
-## How long we waited for the code
+## Why we left drafting off
 
 | Metric | Measured result | Conditions |
 | --- | --- | --- |
@@ -61,28 +66,32 @@ Our grader checked whether the database caught corruption in a malformed write-a
 | 128-token generation | 44.27 tok/s | Same December 18 synthetic run; no speculative decoding |
 | Speculative decode probe | 45.66 tok/s without DSpark; 41.81 with 3 draft tokens | Updated-stack matched short probe; 7 tokens reached 24.62 |
 
-We tried DSpark with a short prompt on the updated setup. We got 45.66 tok/s with drafting off, 41.81 with three draft tokens and 24.62 with seven. We left it off for the projects.
+With DSpark turned off we got 45.66 tok/s on a short prompt. We let it draft three tokens at a time and got 41.81. At seven we were down to 24.62. We left drafting off for the coding projects.
 
-When we ran five agents together, we got 59.23 tok/s across all five with Inkling and 43.91 with Muse. That's the combined output of five agents. For a single agent on the solo projects we measured 40.72 tok/s during generation. The December 18 run used an older version of llama.cpp and Mesa, so we kept those results separate.
+The December 18 synthetic tests used an older build of llama.cpp and an older Mesa driver. We ran the short DSpark comparison on the updated setup we used on December 19.
 
-## Where we spent the extra time
+## Waiting on one agent and waiting on five
 
-Inkling took 284.13 seconds to finish the five concurrent projects, including grading. Muse took 301.00 seconds.
+With five agents generating at once, Inkling gave us 59.23 tok/s across all five. Muse gave us 43.91. By the time the grader finished we had waited 284.13 seconds for Inkling and 301.00 for Muse.
 
-When we ran the two solo projects we waited 588.55 seconds for Inkling and 354.74 for Muse, before grading either one. That's almost four extra minutes on the two jobs we ran one at a time.
+For a job I'm waiting on by itself, the number I'd look at is the 40.72 tok/s Inkling averaged while it was generating in one slot. The two solo jobs took 588.55 seconds with Inkling and 354.74 with Muse. Neither time includes final grading.
 
-### What we missed by counting complete answers
+That's almost four more minutes waiting on the two jobs we gave it one at a time.
 
-Both models passed every check on 14 of the 16 answers we could grade automatically. When we counted how many checks passed on each answer and averaged those fractions, we got 91.07% for Inkling and 98.21% for Muse. The difference was in how much each model missed on the other two answers.
+### Counting the checks on the other two answers
 
-## The other two models we ran
+On the separate scenarios we could grade automatically, both models passed every check on 14 of 16 replies. That count gives the same result whether the model missed one check on a reply or missed all of them.
+
+We counted the fraction of checks each reply passed and averaged those fractions across all 16. Inkling came in at 91.07% and Muse at 98.21%.
+
+## Running the same jobs with Muse and Qwen
 
 | Model and version | Prefer it when | Tradeoff | Evidence |
 | --- | --- | --- | --- |
-| [Muse Glimmer 1.5](https://dev.meta.ai/docs/muse-glimmer) | Solo coding correctness and task completion matter more than concurrent aggregate throughput | In this suite it had lower five-agent throughput, but more clean projects and hidden tests | Same updated Arc Pro B70 rerun: 7/7 clean projects and 53/53 hidden tests; see our [Muse Glimmer 1.5 review]({{< relref "muse-glimmer-1-5-local-model-review.md" >}}) |
+| [Muse Glimmer 1.5](https://dev.meta.ai/docs/muse-glimmer) | Solo coding correctness and task completion matter more than concurrent aggregate throughput | In this suite it had lower five-agent throughput, but more clean projects and hidden tests | Same updated Arc Pro B70 rerun: 7/7 clean projects and 53/53 hidden tests; see our [Muse Glimmer 1.5 review]({{< relref "/posts/models/muse-glimmer-1-5-review-on-the-intel-arc-pro-b70.md" >}}) |
 | [Qwen 3.8 27B](https://huggingface.co/Qwen/Qwen3.8-27B) | You need the fastest five-agent wall time in this particular comparison | Different vLLM XPU stack, 64K context, and MTP setup; not a pure model comparison | Rerun: 182.05 s and 60.47 tok/s aggregate across five agents; Qwen's hidden-test result was 50/53 |
 
-We could use the same Vulkan setup and grader for Muse and Inkling. For Qwen we used vLLM on XPU with a different context size and speculative decoding setup. That's what we had running on this machine when we measured it.
+Muse and Inkling ran on the same Vulkan setup with the same grader. For Qwen we used the vLLM setup we had on XPU with a different context size and speculative decoding configuration.
 
 ## The version we downloaded
 
@@ -110,7 +119,7 @@ We timed the 16.41 GiB IQ4_NL GGUF. Thinking Machines also publishes mixed-preci
 | Intel Arc Pro B70 | Not listed as a provider minimum | 18.09 GiB peak sampled GPU-resident VRAM in the updated agentic rerun |
 | Quantized GGUF | GGUF builds are listed through Unsloth and llama.cpp | Tested IQ4_NL GGUF, 16.41 GiB |
 
-We sampled the server's GPU memory once a second through DRM fdinfo. The highest reading we saw was 18.09 GiB. We didn't measure allocated VRAM, GTT or system RAM. With five agents we allowed each one 16,384 tokens. That limit came up on the database project.
+We sampled the server's GPU memory once a second through DRM fdinfo. The highest reading we saw was 18.09 GiB. We didn't measure allocated VRAM, GTT or system RAM.
 
 ## How Inkling reuses its layers
 
@@ -128,21 +137,21 @@ The provider advises against using Inkling for medical, legal or safety-critical
 
 ## Running the same configuration
 
-Thinking Machines lists several ways to run Inkling locally. We used llama.cpp.
+Thinking Machines lists several ways to run Inkling locally. We used the GGUF with llama.cpp.
 
 - Apple silicon: Ollama and Exo Labs
 - NVIDIA: SGLang, vLLM, Unsloth, NVIDIA NIM and Dynamo, among other listed options
 - Quantized GGUF: Unsloth and llama.cpp
 
-The [model card](https://thinkingmachines.ai/model-card/inkling-2-mini/) lists the supported runtimes. Check the instructions for Inkling in the runtime you're using. We used the settings in the table above, including five slots sharing 81,920 tokens and a 16,384-token limit on each slot. The December 19 report below has the launcher, settings and run files. We last tested this setup on December 19, 2026.
+We followed the [model card](https://thinkingmachines.ai/model-card/inkling-2-mini/) and used the llama.cpp settings in the first table. The December 19 report below has the launcher, configuration and run files. December 19, 2026 was the last time we ran this setup.
 
 We haven't tried image input or measured the memory, latency or quality we'd get anywhere near the advertised million tokens. The blind writing comparison is still pending.
 
-## The next run we'd like to do
+## Giving the database project more room
 
-For the coding jobs we tried, we'd use Muse. It passed 53 of 53 hidden tests. Inkling passed 49. We did get more output per second from Inkling when all five agents were busy.
+For these seven coding projects we'd use Muse. It passed 53 of 53 hidden tests. Inkling passed 49. Two of the four misses were on that database project where we ran out of room.
 
-We'd like to give Inkling the same database project again with a larger context window. The request that went over our limit was 1,464 tokens too long. We'd like to see what tests the agent writes once it gets past that request and whether the code handles a bad log and a delete followed by a recreate.
+Before I change anything else I'd give that database project a larger slot. The request was 1,464 tokens over our limit. I'd like to see which tests the agent writes once it gets past that request. Then I'd run our two checks again with the malformed log and the delete followed by a recreate.
 
 ## Sources, test files, and updates
 

@@ -1,19 +1,24 @@
 ---
-title: "Qwen4 35B-A3B on an Intel Arc B70"
+title: "Qwen4 35B-A3B review on the Intel Arc Pro B70"
+slug: "qwen4-35b-a3b-review-on-the-intel-arc-pro-b70"
+aliases:
+  - "/posts/2026/12/qwen4-35b-a3b-on-an-intel-arc-b70/"
 date: 2026-12-05
-description: "A 35B mixture-of-experts model on a 32 GB Intel card: decode rates measured two days running, first-token behavior, memory fit, and the task checks that came with it."
+description: "Qwen4 gave us the right values on every strict JSON task. Our parser rejected every reply. Here's what we ran on Heavyarms and what we changed in the client."
 categories: ["benchmarks"]
 tags: ["qwen4", "intel arc", "llama.cpp", "benchmarks"]
 draft: false
 ---
 
-We already had [Qwen3.8 27B](https://huggingface.co/Qwen/Qwen3.8-27B) running on Heavyarms, our Ryzen 7 5800X box with a 32 GB Intel Arc Pro B70. We tried Qwen4 35B-A3B on the same machine. The three files we downloaded came to 30.64 GiB.
+We asked Qwen4 for a JSON object. If I read the replies in chat, every one of them looks right. The fields are there and the numbers add up.
 
-Once we had llama.cpp serving it, we were using about 19.8 GiB of VRAM during generation. We had some of the tensors in system memory. We were still getting about 37 tokens per second.
+Our parser rejected every one of them.
 
-We streamed six replies a day on December 4 and 5, 2026, three with a short prompt and three with a longer one. We averaged 37.08 tok/s the first day and 37.01 the second. On the strict JSON tasks the values were right every time. Our parser rejected every one of those replies.
+Qwen4 put Markdown fences around each object. It took one line in the client to strip them off. Every one of those replies went through.
 
-## Model at a glance
+We already had [Qwen3.8 27B](https://huggingface.co/Qwen/Qwen3.8-27B) on Heavyarms, our Ryzen 7 5800X box with a 32 GB Intel Arc Pro B70. On December 4 and 5, 2026, we tried Qwen4 35B-A3B on the same machine with llama.cpp. We got about 37 tokens a second with some of the model in system RAM.
+
+## The three files we downloaded
 
 | Item | Details |
 | --- | --- |
@@ -27,15 +32,17 @@ We streamed six replies a day on December 4 and 5, 2026, three with a short prom
 | License | Apache 2.0 (per the [Hugging Face model card](https://huggingface.co/Qwen/Qwen4-35B-A3B)) |
 | Local availability | Community GGUF download ([ggml-org/Qwen4-35B-A3B-GGUF](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF)); no account required |
 
-## How we got it running on Heavyarms
+## How much of Qwen4 ended up on the card
 
 | Configuration | Evidence | Memory and context | Experience |
 | --- | --- | --- | --- |
 | AMD Ryzen 7 5800X + 32 GB Intel Arc Pro B70 ("Heavyarms"), offloaded layers in system RAM | Measured | 30.64 GiB artifact > 32 GB VRAM, so the model splits across VRAM and system RAM; ~19.8 GiB resident in VRAM at decode; 4K context | ~37 tok/s decode, sub-100 ms warm first token, within 8% of the vLLM baseline on the same box |
 
-The units make a difference here. The 30.64 GiB download works out to about 32.9 GB. We used llama.cpp with Vulkan to keep part of the model in system RAM. That left us room on the card for the OS, Vulkan and the KV cache at 4K. We haven't tried a smaller card. The more data we have to move through system RAM for each token, the more the speed of that memory matters.
+The B70 is rated at 32 GB and the GGUF comes to 30.64 GiB. Convert that to decimal and we're at about 32.9 GB for the files alone. We still need room for the OS, Vulkan and the KV cache.
 
-## What we tested
+With a 4K window we had about 19.8 GiB in VRAM while Qwen4 was answering. We kept some of the tensors in system RAM. We haven't tried a smaller card. If we move more layers over to the CPU, the speed of that memory will matter more for each token we generate.
+
+## Two days on Heavyarms
 
 | Setting | Value |
 | --- | --- |
@@ -50,9 +57,9 @@ The units make a difference here. The 30.64 GiB download works out to about 32.9
 | Workload | Single user; six streaming requests per day (three short at 57 tokens, three long at 1,381); tools used in the scenario suite |
 | Procedure | Cold vs. warm distinguished (first uncached request vs. cached repeats); measured on consecutive days, Dec 4 and Dec 5; per-request values reported as day averages and ranges |
 
-## What we could use straight out of the reply
+## The checks we ran before handing off the result
 
-On December 5 we gave Qwen4 twelve tasks covering code, JSON, evidence checks, exact output requirements, tool calls and writing. We asked for two answers to each task with fixed seeds and no retries. For the code we could run tests. For the replies going to another application we had to check what that application could read.
+On December 5 we gave Qwen4 twelve tasks covering code, JSON, evidence checks, exact output requirements, tool calls and writing. We asked for two answers to each task with fixed seeds and no retries. We ran the code, checked the weather calls against the tool's schema and gave the JSON replies to the parser.
 
 | Task | Test and success criterion | Result | Why it matters |
 | --- | --- | --- | --- |
@@ -63,21 +70,21 @@ On December 5 we gave Qwen4 twelve tasks covering code, JSON, evidence checks, e
 | Strict JSON | Output must parse; fields arithmetically and structurally correct | Content correct, but wrapped in Markdown fences — parser rejected it | We had to strip the fences before parsing |
 | Evidence checks / writing | Part of the twelve-task suite | Per-task results not broken out in the run notes; overall read: strong | — |
 
-### Keeping the inputs intact
+### Merging intervals without changing the originals
 
-One of the coding tasks was to merge overlapping intervals. We gave it a fixed set of inputs and checked those inputs again after the function returned.
+One of the jobs was to merge overlapping intervals. Say I want to use the original intervals again after I get the merged list back. I need to check both lists.
 
-It merged the intervals correctly and left the original inputs alone.
+The function merged the intervals and left the original list alone.
 
-We ran 32 coding fixtures on both days. All 32 passed each time. The examples here summarize the tasks from the run notes. The exact prompts are in the raw results and we didn't keep verbatim replies in the notes.
+All 32 coding fixtures passed both days. These examples come from our run notes. We have the prompts in the raw results, and the notes summarize what we got back.
 
-### What the JSON parser got
+### One word on a six-line checklist
 
-We asked for one JSON object. The fields were there, the arithmetic was right and the structure was what we had asked for.
+For another task we asked for a six-line checklist. We checked the beginning of each line, counted the words and looked for words we'd asked it to leave out.
 
-Qwen4 put Markdown fences around it.
+One answer passed all 14 checks. The other missed by a word.
 
-We got fences around every strict JSON answer. One line in the client to strip them was enough to get all of those answers through the parser. Any client that tries to parse the reply directly still runs into the same issue.
+Taking the fences off the JSON was easy enough. With the checklist I'd still have to decide which word to take out.
 
 ## Speed and resource use
 
@@ -93,36 +100,36 @@ We got fences around every strict JSON answer. One line in the client to strip t
 
 The run notes don't include a link to the individual request logs.
 
-## Waiting for the first token
+## The second time we sent the long prompt
 
-With the 1,381-token prompt it took 2.16 seconds to get the first token back. When we sent it again with the prefix cached, it took 98 milliseconds. Our broker keeps the model loaded for two hours after the last request. Whether llama.cpp has already processed the prompt makes a difference even while the model is loaded.
+Our broker leaves a model loaded for two hours after the last request. The first time we sent the 1,381-token prompt we waited 2.16 seconds for Qwen4 to start answering. We sent the same prompt again and got the first token in 98 milliseconds. This time llama.cpp had the prefix cached.
 
-Within the range we tried, the length of the prompt made very little difference once Qwen4 started answering. We got 37.30 tok/s on the 57-token prompt and 36.73 on the longer one. On December 5 the slowest request came in at 36.50 tok/s and the fastest at 37.42. The two daily averages were within 0.19% of each other.
+Once it got going we saw 37.30 tok/s on the 57-token prompt and 36.73 on the longer one. On December 4 and 5, 2026, we streamed six replies a day, three at each length. The daily averages were 37.08 and 37.01 tok/s, within 0.19% of each other. On December 5 the individual requests ranged from 36.50 to 37.42 tok/s.
 
-## What we already had running on the same card
+## Qwen3.8 on the same machine
 
 | Model and tested variant | Prefer it when | Tradeoff | Evidence |
 | --- | --- | --- | --- |
 | [Qwen3.8 27B](https://huggingface.co/Qwen/Qwen3.8-27B), GPTQ-INT4, vLLM on XPU, 64K context, three MTP speculative tokens | You need 64K context or the raw decode edge | 27B dense at 64K is a heavier memory profile; slower warm first token (0.85–0.90 s uncached vs. Qwen4's 0.098 s warm) | Same-machine test: 40.16/40.43 tok/s over Dec 4–5 vs. Qwen4's 37.08/37.01; different quantization and context, so this compares deployed profiles, not architectures |
 
-Qwen3.8 was running with vLLM, a 64K window and three speculative tokens. For Qwen4 we used llama.cpp, a different quantization and a 4K window. Those are the two configurations we could actually choose between on Heavyarms. We haven't measured Qwen4 at 64K here.
+For Qwen3.8 we had vLLM on XPU with a 64K window and three speculative tokens. With Qwen4 we used llama.cpp, a different quantization and a 4K window. If we need 64K today we'd use the Qwen3.8 setup. The longest prompt we actually timed on Qwen4 was 1,381 tokens.
 
 ## The settings we used with llama.cpp
 
-1. We pinned llama.cpp at b13002. We didn't record the build steps or the download URL for that build.
+1. We used llama.cpp b13002. We didn't keep the build steps or the URL for that build.
 2. We downloaded all three shards of the community Q4_K_M GGUF and verified the SHA-256. The checksum is in the run notes.
-3. We used Vulkan with a 4K context, one slot, six CPU threads and per-layer tensors in system RAM. We turned thinking off.
-4. We streamed 256 tokens per request at temperature 0 and checked VRAM usage during generation.
+3. We gave llama.cpp one slot, a 4K window and six CPU threads. We used Vulkan, kept some layers in system RAM and turned thinking off.
+4. Each request streamed 256 tokens at temperature 0. We sampled VRAM during generation.
 
-We didn't save the exact launch command. The settings above are what we have for this run.
+We didn't save the exact launch command. These are the settings we have in our notes.
 
 We ran the model locally and saw no external retrieval or telemetry. We haven't tried disconnecting the machine and running the suite again.
 
-## What we'd still like to compare
+## The comparison we're missing
 
-If we need the 64K window with the setups we tested, we'd use Qwen3.8. It also generated a few more tokens a second. On our short requests Qwen4 came within about 8% of it. We had room left on the card, though we were also using system memory for the model.
+Qwen3.8 generated a few more tokens a second. Qwen4 came within about 8% of it on these requests and left us more room on the B70.
 
-What we'd like to know is how often we'd have to fix an answer before we could use it. We know what happened to Qwen4's JSON. We still need to give Qwen3.8 the same twelve tasks and finish the blind writing comparison before we can say which set of answers we'd rather keep.
+I'd like to give Qwen3.8 those same twelve tasks. If we point the same client at it and ask for one JSON object, can we pass the first reply straight to the parser? We still have that run and the blind writing comparison to do.
 
 ## Sources, test files, and updates
 
